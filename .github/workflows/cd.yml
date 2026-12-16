@@ -1,0 +1,36 @@
+name: CD - Deploy via Ansible
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chekout repository
+        uses: actions/checkout@v4
+
+      - name: Install Ansible and Docker collection
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ansible
+          ansible-galaxy collection install community.docker
+
+      - name: Validate Ansible playbook syntax
+        run: ansible-playbook --syntax-check -i ansible/inventory.ini ansible/playbook.yml
+
+      - name: Configure SSH private key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2_key.pem
+          chmod 600 ~/.ssh/ec2_key.pem
+
+      - name: Run Ansible deployment playbook
+        run: |
+          ansible-playbook \
+            -i "${{ secrets.EC2_HOST }}," \
+            -u "${{ secrets.EC2_USER }}" \
+            --private-key ~/.ssh/ec2_key.pem \
+            ansible/playbook.yml

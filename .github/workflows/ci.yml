@@ -1,0 +1,54 @@
+name: MERN CI
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  mongo-init-test:
+    runs-on: ubuntu-latest
+    container: node:22
+
+    env:
+      PORT: ${{ secrets.PORT }}
+      MONGO_URI: ${{ secrets.MONGO_URI }}
+
+    services:
+      mongo:
+        image: mongo
+        # ports: ["27017:27017"]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      # - name: Setup Node.js
+      #   uses: actions/setup-node@v3
+      #   with:
+      #     node-version: 22
+
+      # - name: Waiting for MongoDB to be Ready
+      #   run: |
+      #     until nc -z localhost 27017; do
+      #         echo "Waiting for MongoDB..."
+      #         sleep 2
+      #     done
+      #         echo "MongoDB is up"
+
+      - name: Waiting for MongoDB to be Ready
+        run: |
+          until node -e "require('net').connect(27017, 'mongo').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"; do
+            echo "Waiting for MongoDB..."
+            sleep 2
+          done
+          echo "MongoDB is up"
+
+      - name: Seed MongoDB
+        working-directory: ./backend
+        run: |
+          npm install
+          node seedTasksData.js
+
+      - name: Running Backend Tests
+        working-directory: ./backend
+        run: npm test

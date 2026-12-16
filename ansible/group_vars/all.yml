@@ -1,0 +1,7 @@
+repo_url: "https://github.com/Hemanth-257/devops-mern-todo-ansible.git"
+repo_branch: "main"
+app_dir: "/home/{{ ansible_user }}/devops-mern-todo-ansible"
+
+backend_port: 5000
+mongo_uri: "mongodb://mongo:27017/todos"
+vite_api_url: "http://{{ ansible_host }}:5000"

@@ -1,0 +1,83 @@
+---
+- name: Provision EC2 and Deploy MERN Todo Stack
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Install base packages and prerequisites
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - git
+          - gnupg
+          - python3-pip
+        state: present
+        update_cashe: true
+
+    - name: Add Docker official GPG key  
+      ansible.builtin.shell: |
+        install -m 0755 -d /etc/apt/keyrings
+        curl -fsSL https://download.docker.com/linux/ubuntu/gpg -0 /etc/apt/keyrings/docker.asc
+        chmod a+r /etc/apt/keyrings/docker.asc
+      args:
+        creates: /etc/apt/keyrings/docker.asc
+
+    - name: Add Docker apt repository
+      ansible.builtin.shell:
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
+      args:
+        creates: /etc/apt/sources.list.d/docker.list
+
+    - name: Install Docker Enginee and Compose v2 plugin
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        update_cache: true
+
+    - name: Ensure DOcker service is started and enabled
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Add deployment user to docker group
+      ansible.builtin.systemd:
+        name: "{{ ansible_user }}"
+        groups: docker
+        append: true
+
+    - name: Clone or pull devops-mern-todo-ansible repository
+      become: false
+      ansible.builtin.git:
+        repo: "{{ repo_url }}"
+        dest: "{{ app_dir }}"
+        version: "{{ repo_branch }}"
+        force: true
+
+    - name: Generate backend/.env.prod before container build
+      become: false
+      ansible.builtin.templates:
+        src: templates/backend.env.prod.j2
+        dest: "{{ app_dir }}/backend/.env.prod"
+        mode: "0600"
+
+    - name: Generate frontend/.env.prod before Vite image build
+      become: false
+      ansible.builtin.template:
+        src: templates/frontend.env.prod.j2
+        dest: "{{ app_dir }}/frontend/.env.prod"
+        mode: "0600"
+
+    - name: Build and start containers with Docker Compose v2
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        build: always
+        state: present
+        remove_orphansL true
+

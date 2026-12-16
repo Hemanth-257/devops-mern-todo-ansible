@@ -1,0 +1,26 @@
+name: MERN CD
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          envs: GH_PAT
+          script: |
+            set -e
+            cd devops-mern-todo/
+            git pull https://${GH_PAT}@github.com/${{ github.repository }}.git main
+            docker-compose down
+            docker-compose up --build -d
