@@ -11,12 +11,12 @@ jobs:
 
     env:
       PORT: ${{ secrets.PORT }}
-      MONGO_URI: ${{ secrets.MONGO_URI }}
+      MONGO_URI: mongodb://mongo:27017/todo-db
 
     services:
       mongo:
         image: mongo
-        # ports: ["27017:27017"]
+        ports: ["27017:27017"]
 
     steps:
       - name: Checkout Repository
