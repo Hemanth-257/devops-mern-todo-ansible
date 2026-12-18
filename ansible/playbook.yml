@@ -61,7 +61,7 @@
 
     - name: Generate backend/.env.prod before container build
       become: false
-      ansible.builtin.templates:
+      ansible.builtin.template:
         src: templates/backend.env.prod.j2
         dest: "{{ app_dir }}/backend/.env.prod"
         mode: "0600"
