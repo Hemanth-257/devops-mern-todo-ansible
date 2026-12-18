@@ -39,14 +39,14 @@
         state: present
         update_cache: true
 
-    - name: Ensure DOcker service is started and enabled
+    - name: Ensure Docker service is started and enabled
       ansible.builtin.systemd:
         name: docker
         state: started
         enabled: true
 
     - name: Add deployment user to docker group
-      ansible.builtin.systemd:
+      ansible.builtin.user:
         name: "{{ ansible_user }}"
         groups: docker
         append: true
